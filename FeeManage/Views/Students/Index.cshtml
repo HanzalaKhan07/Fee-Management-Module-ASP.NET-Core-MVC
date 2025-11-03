@@ -1,0 +1,124 @@
+﻿@model IEnumerable<FeeManage.Models.Student>
+@{
+    ViewData["Title"] = "Student Fee Records";
+    var searchName = Context.Request.Query["searchName"].ToString();
+    var fromDate = Context.Request.Query["fromDate"].ToString();
+    var toDate = Context.Request.Query["toDate"].ToString();
+}
+
+<div class="container mt-5 mb-5">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold text-primary">@ViewData["Title"]</h2>
+        <p class="text-muted">Filter by name or date. Click Download to get a PDF of all or filtered records.</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(ViewBag.ErrorMessage))
+    {
+        <div class="alert alert-warning">@ViewBag.ErrorMessage</div>
+    }
+
+    <form method="get" class="row g-3 align-items-end bg-light p-4 rounded shadow-sm mb-3">
+        <div class="col-md-4">
+            <label class="form-label">Search by Name</label>
+            <input type="text" name="searchName" value="@searchName" class="form-control" placeholder="Student name..." />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">From Date</label>
+            <input type="date" id="fromDate" name="fromDate" value="@fromDate" class="form-control" />
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">To Date</label>
+            <input type="date" id="toDate" name="toDate" value="@toDate" class="form-control" />
+        </div>
+
+        <div class="col-md-2 text-end">
+            <button type="submit" class="btn btn-primary w-100 mb-2">
+                <i class="bi bi-search"></i> Search
+            </button>
+
+            <button type="button" id="downloadReportBtn" class="btn btn-success w-100">
+                <i class="bi bi-file-earmark-pdf"></i> Download PDF
+            </button>
+        </div>
+    </form>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <div class="p-3 bg-white rounded shadow-sm"><strong>Records:</strong> @ViewBag.TotalRecords</div>
+        </div>
+        <div class="col-md-6 text-end">
+            <div class="p-3 bg-white rounded shadow-sm"><strong>Total Fees:</strong> <span class="text-success">₨@ViewBag.TotalFees.ToString("N0")</span></div>
+        </div>
+    </div>
+
+    <div class="table-responsive mb-3">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-primary text-center">
+                <tr><th>ID</th><th class="text-start">Student Name</th><th>Fee Amount</th><th>Submission Date</th></tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="4" class="text-center text-muted py-4">No records found.</td></tr>
+                }
+                else
+                {
+                    foreach (var s in Model)
+                    {
+                        <tr>
+                            <td class="text-center">@s.Id</td>
+                            <td>@s.Name</td>
+                            <td class="text-center">₨@s.FeeAmount.ToString("N0")</td>
+                            <td class="text-center">@s.SubmissionDate.ToString("dd/MM/yyyy")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-center">
+        <nav>
+            <ul class="pagination">
+                <li class="page-item @(ViewBag.CurrentPage == 1 ? "disabled" : "")">
+                    <a class="page-link" href="?page=@(ViewBag.CurrentPage - 1)&searchName=@searchName&fromDate=@fromDate&toDate=@toDate">Previous</a>
+                </li>
+
+                @for (int i = 1; i <= (ViewBag.TotalPages ?? 1); i++)
+                {
+                    <li class="page-item @(ViewBag.CurrentPage == i ? "active" : "")">
+                        <a class="page-link" href="?page=@i&searchName=@searchName&fromDate=@fromDate&toDate=@toDate">@i</a>
+                    </li>
+                }
+
+                <li class="page-item @(ViewBag.CurrentPage == ViewBag.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="?page=@(ViewBag.CurrentPage + 1)&searchName=@searchName&fromDate=@fromDate&toDate=@toDate">Next</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('downloadReportBtn').addEventListener('click', function () {
+            var searchName = encodeURIComponent(document.querySelector('input[name="searchName"]').value || '');
+            var from = encodeURIComponent(document.getElementById('fromDate').value || '');
+            var to = encodeURIComponent(document.getElementById('toDate').value || '');
+
+            // Build URL with whatever filters user provided (may be empty)
+            var url = '@Url.Action("GenerateReport", "Students")' + '?';
+            if (searchName) url += 'searchName=' + searchName + '&';
+            if (from) url += 'fromDate=' + from + '&';
+            if (to) url += 'toDate=' + to + '&';
+
+            // remove trailing &
+            if (url.endsWith('&') || url.endsWith('?')) url = url.slice(0, -1);
+
+            // navigate to the URL (download)
+            window.location.href = url;
+        });
+    </script>
+}
